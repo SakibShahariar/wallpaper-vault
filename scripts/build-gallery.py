@@ -7,8 +7,10 @@ Reads the category assignment from ``gallery/categories.json`` (the single
 source of truth for which wallpaper belongs to which category) and
 regenerates everything derived from it:
 
-* ``gallery/thumbs/<stem>.webp``  — 960x540 WebP preview of each image
-  (centre cover-crop to 16:9, then downscale)
+* ``gallery/thumbs/<stem>.webp``  — WebP preview of each image, resized
+  to fit within 960x540 with the aspect ratio preserved (no crop), so
+  images that are not exactly 16:9 get a thumbnail a few pixels under
+  960x540 in one dimension — matching the thumbnails already committed
 * ``gallery/sheets/<sheet>.webp`` — one contact sheet per category
   (8 columns, 180x92 cells, 4px horizontal / 20px vertical gaps,
   4px outer margin, 20px bottom margin — the layout of the sheets
@@ -151,9 +153,26 @@ def cover_crop(im: Image.Image, target_w: int, target_h: int) -> Image.Image:
     return im.resize((target_w, target_h), Image.LANCZOS)
 
 
+def fit_within(im: Image.Image, max_w: int, max_h: int) -> Image.Image:
+    """Resize *im* to fit within max_w x max_h, preserving aspect ratio."""
+    im = im.copy()
+    im.thumbnail((max_w, max_h), Image.LANCZOS)
+    return im
+
+
+def expected_thumb_size(src: Path) -> tuple[int, int] | None:
+    """The size the thumbnail of *src* should have: fit within 960x540."""
+    size = image_size(src)
+    if size is None:
+        return None
+    src_w, src_h = size
+    scale = min(THUMB_W / src_w, THUMB_H / src_h, 1.0)
+    return round(src_w * scale), round(src_h * scale)
+
+
 def make_thumb(src: Path, dst: Path) -> None:
     with Image.open(src) as im:
-        thumb = cover_crop(im.convert("RGB"), THUMB_W, THUMB_H)
+        thumb = fit_within(im.convert("RGB"), THUMB_W, THUMB_H)
     thumb.save(dst, "WEBP", quality=THUMB_QUALITY)
 
 
@@ -262,7 +281,8 @@ def build(*, force: bool) -> int:
         for filename in cat["files"]:
             src = ROOT / filename
             dst = THUMBS / (Path(filename).stem + ".webp")
-            if not force and dst.exists() and image_size(dst) == (THUMB_W, THUMB_H) \
+            if not force and dst.exists() \
+                    and image_size(dst) == expected_thumb_size(src) \
                     and dst.stat().st_mtime >= src.stat().st_mtime:
                 continue
             make_thumb(src, dst)
@@ -309,9 +329,13 @@ def check() -> int:
             thumb = THUMBS / (Path(filename).stem + ".webp")
             if not thumb.exists():
                 problems.append(f"missing thumbnail: {thumb.relative_to(ROOT)}")
-            elif image_size(thumb) != (THUMB_W, THUMB_H):
+            elif image_size(thumb) != expected_thumb_size(ROOT / filename):
+                expected = expected_thumb_size(ROOT / filename)
+                actual = image_size(thumb)
                 problems.append(
-                    f"thumbnail has wrong dimensions: {thumb.relative_to(ROOT)}"
+                    f"thumbnail has wrong dimensions: {thumb.relative_to(ROOT)} "
+                    f"(expected {expected[0]}x{expected[1]}, "
+                    f"found {actual[0]}x{actual[1]})"
                 )
         sheet = SHEETS / f"{cat['sheet']}.webp"
         expected = sheet_size(len(cat["files"]))
