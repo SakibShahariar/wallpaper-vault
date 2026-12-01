@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallpaper Vault — Gallery</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1115; --panel:#171a21; --text:#e8eaf0; --muted:#9aa1af; --accent:#8ab4f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:10; background:rgba(15,17,21,.94); backdrop-filter:blur(12px);
+            border-bottom:1px solid #262a33; padding:18px 24px 14px; }
+  h1 { margin:0 0 4px; font-size:22px; letter-spacing:.2px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .sub a { color:var(--accent); }
+  #search { width:min(460px,100%); padding:9px 12px; border-radius:8px; border:1px solid #30353f;
+             background:var(--panel); color:var(--text); font:inherit; }
+  #search:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  main { padding:8px 24px 48px; max-width:2000px; margin:0 auto; }
+  section { margin-top:34px; }
+  h2 { font-size:18px; font-weight:600; margin:0 0 14px; padding-bottom:8px; border-bottom:1px solid #262a33; }
+  h2 small { color:var(--muted); font-weight:400; font-size:12px; margin-left:6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:18px; }
+  .card { display:block; width:100%; padding:0; text-align:left; cursor:pointer; color:var(--text);
+           background:var(--panel); border:1px solid #262a33; border-radius:12px; overflow:hidden;
+           transition:transform .15s,border-color .15s; }
+  .card:hover { transform:translateY(-3px); border-color:var(--accent); }
+  .card img { display:block; width:100%; aspect-ratio:16/9; height:auto; object-fit:cover; background:#20242c; }
+  .label { display:block; padding:10px 12px 12px; font-size:13px; color:var(--muted);
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card:hover .label { color:var(--text); }
+  .hidden { display:none !important; }
+  dialog { border:1px solid #30353f; border-radius:12px; padding:0; background:var(--panel); color:var(--text);
+            max-width:min(96vw,1600px); max-height:94vh; overflow:auto; }
+  dialog::backdrop { background:rgba(0,0,0,.82); }
+  #light-img { display:block; max-width:100%; max-height:84vh; margin:0 auto; background:#0b0d11; }
+  .light-bar { display:flex; align-items:center; gap:14px; padding:10px 14px; border-top:1px solid #262a33; }
+  .light-bar .name { flex:1; font-size:13px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .light-bar a, .light-bar button { font:inherit; font-size:13px; padding:7px 12px; border-radius:7px; cursor:pointer; }
+  .light-bar a { color:#0f1115; background:var(--accent); text-decoration:none; font-weight:600; }
+  .light-bar button { color:var(--text); background:#292e38; border:1px solid #3a404c; }
+  footer { color:var(--muted); font-size:12px; padding:0 24px 32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wallpaper Vault</h1>
+  <div class="sub">{total} wallpapers · previews are 960px WebP · click any image for the full-resolution original · <a href="../README.md">README</a></div>
+  <input id="search" type="search" placeholder="Filter by filename…" autocomplete="off" spellcheck="false">
+</header>
+<main>
+    <!-- SECTIONS -->
+</main>
+<footer>Originals are 1920×1080 or larger and live in the repository root. Press Esc to close the full-size view.</footer>
+<dialog id="light">
+  <img id="light-img" alt="">
+  <div class="light-bar">
+    <span class="name" id="light-name"></span>
+    <a id="light-open" href="#" target="_blank" rel="noopener">Open original</a>
+    <button id="light-close" type="button">Close</button>
+  </div>
+</dialog>
+<script>
+  const q = document.getElementById('search');
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    document.querySelectorAll('.card').forEach(card => {
+      card.classList.toggle('hidden', !!term && !card.dataset.name.includes(term));
+    });
+    document.querySelectorAll('section').forEach(sec => {
+      sec.classList.toggle('hidden', !sec.querySelector('.card:not(.hidden)'));
+    });
+  });
+
+  const light = document.getElementById('light');
+  const lightImg = document.getElementById('light-img');
+  const lightName = document.getElementById('light-name');
+  const lightOpen = document.getElementById('light-open');
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => {
+      const full = card.dataset.full;
+      lightImg.src = full;
+      lightImg.alt = card.querySelector('img').alt;
+      lightName.textContent = card.querySelector('img').alt;
+      lightOpen.href = full;
+      light.showModal();
+    });
+  });
+  document.getElementById('light-close').addEventListener('click', () => light.close());
+  light.addEventListener('click', e => { if (e.target === light) light.close(); });
+</script>
+</body>
+</html>
