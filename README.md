@@ -34,6 +34,6 @@
 
 ---
 
-415 JPEG, 1 PNG, 1 WebP. Keep images 1920×1080+ and under ~5 MB where possible. Images come from various sources; rights remain with their respective creators.
+416 JPEG, 0 PNG, 1 WebP. Keep images 1920×1080+ and under ~5 MB where possible. Images come from various sources; rights remain with their respective creators.
 
 The gallery code, scripts, and documentation in this repository are licensed under the MIT License (see `LICENSE`).
